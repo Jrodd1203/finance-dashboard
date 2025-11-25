@@ -2,12 +2,19 @@ import { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useTransactions } from '../hooks/useTransactions'
 import Sidebar from '../components/Sidebar'
+import MobileNav from '../components/MobileNav'
 import TopNav from '../components/TopNav'
 import Categories from '../components/Categories'
 import TransactionForm from '../components/TransactionForm'
 import TransactionList from '../components/TransactionList'
 import SpendingChart from '../components/SpendingChart'
-import { ArrowTrendingUpIcon, ArrowTrendingDownIcon } from '@heroicons/react/24/outline'
+import {
+  ArrowTrendingUpIcon,
+  ArrowTrendingDownIcon,
+  CreditCardIcon,
+  BanknotesIcon,
+  ChartBarIcon
+} from '@heroicons/react/24/outline'
 
 export default function Dashboard() {
   const { user, signOut } = useAuth()
@@ -33,6 +40,17 @@ export default function Dashboard() {
       )
     })
 
+    // Previous month
+    const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1
+    const lastMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear
+    const lastMonthTransactions = transactions.filter((txn) => {
+      const txnDate = new Date(txn.transaction_date)
+      return (
+        txnDate.getMonth() === lastMonth &&
+        txnDate.getFullYear() === lastMonthYear
+      )
+    })
+
     // Calculate totals
     const totalIncome = thisMonthTransactions
       .filter((txn) => txn.type === 'income')
@@ -42,12 +60,52 @@ export default function Dashboard() {
       .filter((txn) => txn.type === 'expense')
       .reduce((sum, txn) => sum + parseFloat(txn.amount), 0)
 
+    const lastMonthExpenses = lastMonthTransactions
+      .filter((txn) => txn.type === 'expense')
+      .reduce((sum, txn) => sum + parseFloat(txn.amount), 0)
+
     const balance = totalIncome - totalExpenses
 
-    return { totalIncome, totalExpenses, balance }
+    // Calculate percentage change
+    const expenseChange = lastMonthExpenses > 0
+      ? ((totalExpenses - lastMonthExpenses) / lastMonthExpenses) * 100
+      : 0
+
+    // Calculate savings rate
+    const savingsRate = totalIncome > 0 ? ((balance / totalIncome) * 100) : 0
+
+    // Get top spending category
+    const categorySpending = {}
+    thisMonthTransactions
+      .filter((txn) => txn.type === 'expense')
+      .forEach((txn) => {
+        const catName = txn.categories?.name || 'Uncategorized'
+        categorySpending[catName] = (categorySpending[catName] || 0) + parseFloat(txn.amount)
+      })
+
+    const topCategory = Object.entries(categorySpending)
+      .sort((a, b) => b[1] - a[1])[0]
+
+    return {
+      totalIncome,
+      totalExpenses,
+      balance,
+      expenseChange,
+      savingsRate,
+      topCategory,
+      transactionCount: thisMonthTransactions.length
+    }
   }
 
-  const { totalIncome, totalExpenses, balance } = calculateStats()
+  const {
+    totalIncome,
+    totalExpenses,
+    balance,
+    expenseChange,
+    savingsRate,
+    topCategory,
+    transactionCount
+  } = calculateStats()
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
@@ -58,7 +116,7 @@ export default function Dashboard() {
 
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-[#0a0a0a]">
-      {/* Sidebar */}
+      {/* Sidebar - Hidden on mobile */}
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* Main Content */}
@@ -67,8 +125,8 @@ export default function Dashboard() {
         <TopNav />
 
         {/* Content Area */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="max-w-7xl mx-auto p-6">
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+          <div className="max-w-7xl mx-auto p-4 sm:p-6">
             {/* Header */}
             <div className="mb-8">
               <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
@@ -88,7 +146,7 @@ export default function Dashboard() {
             {/* Dashboard Content */}
             {activeTab === 'dashboard' && (
               <>
-                {/* Balance Cards */}
+                {/* Main Balance Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                   {/* Total Balance - Larger Card */}
                   <div className="md:col-span-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-[#2c2c2e] rounded-2xl p-6">
@@ -158,6 +216,101 @@ export default function Dashboard() {
                   </div>
                 </div>
 
+                {/* Stats Grid - NEW */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">
+                  {/* Transactions Count */}
+                  <div className="bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-[#2c2c2e] rounded-2xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Transactions
+                        </p>
+                        <p className="text-2xl font-semibold text-gray-900 dark:text-white mt-2">
+                          {transactionCount}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          This month
+                        </p>
+                      </div>
+                      <div className="p-3 bg-blue-50 dark:bg-blue-500/10 rounded-xl">
+                        <CreditCardIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Savings Rate */}
+                  <div className="bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-[#2c2c2e] rounded-2xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Savings Rate
+                        </p>
+                        <p className="text-2xl font-semibold text-gray-900 dark:text-white mt-2">
+                          {savingsRate.toFixed(1)}%
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Of income
+                        </p>
+                      </div>
+                      <div className="p-3 bg-green-50 dark:bg-green-500/10 rounded-xl">
+                        <BanknotesIcon className="w-6 h-6 text-green-600 dark:text-green-400" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Expense Change */}
+                  <div className="bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-[#2c2c2e] rounded-2xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          vs Last Month
+                        </p>
+                        <p className={`text-2xl font-semibold mt-2 ${
+                          expenseChange > 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-green-600 dark:text-green-400'
+                        }`}>
+                          {expenseChange > 0 ? '+' : ''}{expenseChange.toFixed(1)}%
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Spending
+                        </p>
+                      </div>
+                      <div className={`p-3 rounded-xl ${
+                        expenseChange > 0
+                          ? 'bg-red-50 dark:bg-red-500/10'
+                          : 'bg-green-50 dark:bg-green-500/10'
+                      }`}>
+                        {expenseChange > 0 ? (
+                          <ArrowTrendingUpIcon className="w-6 h-6 text-red-600 dark:text-red-400" />
+                        ) : (
+                          <ArrowTrendingDownIcon className="w-6 h-6 text-green-600 dark:text-green-400" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Top Category */}
+                  <div className="bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-[#2c2c2e] rounded-2xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          Top Spending
+                        </p>
+                        <p className="text-lg font-semibold text-gray-900 dark:text-white mt-2 truncate">
+                          {topCategory ? topCategory[0] : 'N/A'}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {topCategory ? formatCurrency(topCategory[1]) : '-'}
+                        </p>
+                      </div>
+                      <div className="p-3 bg-purple-50 dark:bg-purple-500/10 rounded-xl">
+                        <ChartBarIcon className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Charts and Lists */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                   <SpendingChart />
@@ -195,6 +348,9 @@ export default function Dashboard() {
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileNav activeTab={activeTab} onTabChange={setActiveTab} />
     </div>
   )
 }

@@ -14,7 +14,7 @@ export default function Sidebar({ activeTab, onTabChange }) {
   ]
 
   return (
-    <div className="w-64 bg-white dark:bg-[#1c1c1e] border-r border-gray-200 dark:border-[#2c2c2e] flex flex-col h-screen">
+    <div className="hidden md:flex w-64 bg-white dark:bg-[#1c1c1e] border-r border-gray-200 dark:border-[#2c2c2e] flex-col h-screen">
       {/* Logo */}
       <div className="p-6">
         <div className="flex items-center gap-3">

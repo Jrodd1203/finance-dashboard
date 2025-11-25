@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme {
+  --color-scheme: dark light;
+}
+
 /* Apple-inspired custom styles */
 @layer base {
   * {

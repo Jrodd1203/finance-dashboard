@@ -25,24 +25,28 @@ export default function TopNav() {
 
       {/* Right side */}
       <div className="flex items-center gap-4">
-        {/* Theme Toggle */}
+        {/* Theme Toggle - Fixed */}
         <Switch
           checked={isDark}
           onChange={toggleTheme}
-          className="relative inline-flex h-8 w-14 items-center rounded-full bg-gray-200 dark:bg-[#2c2c2e] transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-[#0a84ff]"
+          className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-[#0a84ff] ${
+            isDark ? 'bg-[#2c2c2e]' : 'bg-gray-200'
+          }`}
         >
           <span className="sr-only">Toggle theme</span>
-          <span
+          <div
             className={`${
               isDark ? 'translate-x-7' : 'translate-x-1'
-            } inline-block h-6 w-6 transform rounded-full bg-white dark:bg-[#0a84ff] transition-transform flex items-center justify-center`}
+            } inline-flex h-6 w-6 transform items-center justify-center rounded-full transition-transform ${
+              isDark ? 'bg-[#0a84ff]' : 'bg-white'
+            }`}
           >
             {isDark ? (
-              <MoonIcon className="w-4 h-4 text-white" />
+              <MoonIcon className="w-3.5 h-3.5 text-white" />
             ) : (
-              <SunIcon className="w-4 h-4 text-yellow-500" />
+              <SunIcon className="w-3.5 h-3.5 text-yellow-500" />
             )}
-          </span>
+          </div>
         </Switch>
 
         {/* Notifications */}

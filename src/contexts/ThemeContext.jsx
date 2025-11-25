@@ -14,22 +14,31 @@ export const ThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(() => {
     // Check localStorage first, default to dark mode
     const saved = localStorage.getItem('theme')
-    return saved ? saved === 'dark' : true
-  })
+    const darkMode = saved ? saved === 'dark' : true
 
-  useEffect(() => {
-    // Apply theme to document
-    if (isDark) {
+    // Apply immediately on initialization
+    if (darkMode) {
       document.documentElement.classList.add('dark')
     } else {
       document.documentElement.classList.remove('dark')
     }
-    // Save to localStorage
-    localStorage.setItem('theme', isDark ? 'dark' : 'light')
+
+    return darkMode
+  })
+
+  useEffect(() => {
+    // Apply theme to document whenever it changes
+    if (isDark) {
+      document.documentElement.classList.add('dark')
+      localStorage.setItem('theme', 'dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+      localStorage.setItem('theme', 'light')
+    }
   }, [isDark])
 
   const toggleTheme = () => {
-    setIsDark(!isDark)
+    setIsDark((prev) => !prev)
   }
 
   return (
